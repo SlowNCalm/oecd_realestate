@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OECD Debt &amp; Real Estate Investment Model</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.4/chart.umd.min.js"></script>
+<style>
+  :root{
+    --navy:#1f3a5f; --navy-deep:#132540; --teal:#2a9d8f; --coral:#e76f51; --gold:#e9c46a;
+    --grey:#6c757d; --bg:#f4f5f7; --card:#ffffff; --line:#e2e5ea; --ink:#1a1f2b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .mono{font-family:"SF Mono",Consolas,"Roboto Mono",Menlo,monospace;}
+  header{
+    background:linear-gradient(155deg, var(--navy-deep), var(--navy) 65%);
+    color:#fff; padding:44px 6vw 30px;
+  }
+  .eyebrow{
+    font-family:"SF Mono",Consolas,monospace; font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; color:#9fc9d9; margin:0 0 10px;
+  }
+  h1{
+    font-family:Georgia,"Times New Roman",serif; font-weight:600;
+    font-size:clamp(28px,3.4vw,42px); margin:0 0 10px; line-height:1.15;
+  }
+  header p.sub{max-width:760px; color:#cfd9e6; font-size:15.5px; line-height:1.55; margin:0 0 26px;}
+  .stat-strip{
+    display:flex; flex-wrap:wrap; gap:0; border-top:1px solid rgba(255,255,255,.18);
+    border-bottom:1px solid rgba(255,255,255,.18);
+  }
+  .stat{ flex:1 1 160px; padding:16px 20px 16px 0; border-right:1px solid rgba(255,255,255,.14); }
+  .stat:last-child{border-right:none;}
+  .stat .num{font-family:"SF Mono",Consolas,monospace; font-size:24px; color:#fff; font-weight:600;}
+  .stat .lbl{font-size:11.5px; color:#9fb3c8; text-transform:uppercase; letter-spacing:.08em; margin-top:4px;}
+
+  main{padding:34px 6vw 70px; max-width:1180px; margin:0 auto;}
+  section{margin-bottom:44px;}
+  .section-head{display:flex; align-items:baseline; gap:12px; margin-bottom:4px;}
+  .section-head .idx{font-family:"SF Mono",Consolas,monospace; color:var(--teal); font-size:13px;}
+  h2{font-family:Georgia,serif; font-size:22px; margin:0; color:var(--navy-deep);}
+  .section-note{color:var(--grey); font-size:13.5px; margin:6px 0 18px; max-width:680px; line-height:1.5;}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:10px;
+    padding:22px 24px; box-shadow:0 1px 2px rgba(20,30,50,.04);
+  }
+  .grid-2{display:grid; grid-template-columns:1.15fr .85fr; gap:20px;}
+  @media (max-width:860px){ .grid-2{grid-template-columns:1fr;} }
+
+  .controls{display:flex; flex-wrap:wrap; gap:10px; margin-bottom:16px; align-items:center;}
+  select{
+    font:inherit; padding:8px 12px; border-radius:6px; border:1px solid #cfd5de; background:#fff;
+    font-size:14px; color:var(--ink);
+  }
+  .scenario-toggle{display:inline-flex; border:1px solid #cfd5de; border-radius:7px; overflow:hidden;}
+  .scenario-toggle button{
+    font:inherit; font-size:13px; padding:7px 13px; border:none; background:#fff; color:var(--grey);
+    cursor:pointer; border-right:1px solid #cfd5de;
+  }
+  .scenario-toggle button:last-child{border-right:none;}
+  .scenario-toggle button.active{background:var(--navy); color:#fff;}
+  canvas{max-width:100%;}
+  .chart-wrap{position:relative; height:340px;}
+  .chart-wrap.tall{height:400px;}
+
+  .country-facts{display:flex; flex-direction:column; gap:14px; justify-content:center; height:100%;}
+  .fact{border-left:3px solid var(--teal); padding:4px 0 4px 14px;}
+  .fact .k{font-size:11.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--grey);}
+  .fact .v{font-family:"SF Mono",Consolas,monospace; font-size:19px; color:var(--navy-deep); font-weight:600;}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th,td{padding:9px 10px; text-align:right; border-bottom:1px solid var(--line);}
+  th:first-child,td:first-child{text-align:left;}
+  th{color:var(--grey); font-weight:600; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em;}
+  tr.top-pick td{background:#eaf5f3; font-weight:600;}
+
+  footer{
+    border-top:1px solid var(--line); padding:26px 6vw 40px; color:var(--grey); font-size:12.5px;
+    line-height:1.7; max-width:1180px; margin:0 auto;
+  }
+  footer a{color:var(--navy);}
+  .badge{
+    display:inline-block; font-family:"SF Mono",Consolas,monospace; font-size:11px;
+    padding:2px 7px; border-radius:4px; background:#eef1f5; color:var(--navy); margin-right:6px;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Quantfolio Solutions &middot; Predictive Analytics Case</p>
+  <h1>Global Debt Trajectories &amp; OECD Real Estate Investment Model</h1>
+  <p class="sub">A panel regression model forecasts debt-to-GDP for 37 OECD countries through 2028,
+  stress-tested across base, adverse, and optimistic macro scenarios, and combined with real estate
+  demand drivers (FDI, urbanization, demographics) into a single investment ranking.</p>
+  <div class="stat-strip" id="statStrip"></div>
+</header>
+
+<main>
+
+  <section>
+    <div class="section-head"><span class="idx">01</span><h2>Country Explorer</h2></div>
+    <p class="section-note">Historical debt-to-GDP (2010&ndash;2023) and the 2024&ndash;2028 forecast, with
+    a 95% confidence band. Switch scenarios to see how the trajectory shifts under stress.</p>
+    <div class="card grid-2">
+      <div>
+        <div class="controls">
+          <select id="countrySelect"></select>
+          <div class="scenario-toggle" id="scenarioToggle">
+            <button data-scenario="Base Case" class="active">Base Case</button>
+            <button data-scenario="Adverse Scenario">Adverse</button>
+            <button data-scenario="Optimistic Scenario">Optimistic</button>
+          </div>
+        </div>
+        <div class="chart-wrap tall"><canvas id="countryChart"></canvas></div>
+      </div>
+      <div class="country-facts" id="countryFacts"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="idx">02</span><h2>Investment Leaderboard</h2></div>
+    <p class="section-note">Composite score = equal-weighted blend of debt level, debt stability, GDP
+    growth, FDI intensity, urbanization, and demographic momentum (2019&ndash;2023 base). Higher is better.</p>
+    <div class="card">
+      <div class="controls">
+        <div class="scenario-toggle" id="scenarioToggle2">
+          <button data-scenario="Base Case" class="active">Base Case</button>
+          <button data-scenario="Adverse Scenario">Adverse</button>
+          <button data-scenario="Optimistic Scenario">Optimistic</button>
+        </div>
+      </div>
+      <div class="chart-wrap"><canvas id="leaderboardChart"></canvas></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="section-head"><span class="idx">03</span><h2>Top Candidates, In Detail</h2></div>
+    <p class="section-note">Base case figures for the top 8 countries by composite score.</p>
+    <div class="card">
+      <table id="detailTable">
+        <thead>
+          <tr>
+            <th>Country</th><th>Score</th><th>Avg. Predicted Debt/GDP</th>
+            <th>GDP CAGR</th><th>Avg. FDI/GDP</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <span class="badge">MODEL</span>Fixed-effects panel OLS (country dummies + shared macro coefficients),
+  validated on a 2021&ndash;2023 holdout.<br><br>
+  <span class="badge">DATA</span>IMF Public Sector Debt, World Bank World Development Indicators, OECD
+  Data Archive, 2010&ndash;2023, 37 OECD countries (Turkiye excluded &mdash; no debt series available in source).<br><br>
+  <span class="badge">SCENARIOS</span>Adverse and Optimistic cases apply uniform shifts to real interest
+  rates, unemployment, current account balance, and government expenditure &mdash; they do not re-rank
+  countries by design, since the point is to test whether the recommendation survives a common shock,
+  not to guess which country experiences an idiosyncratic one.<br><br>
+  Built for the AFM244 Predictive Analytics case (Quantfolio Solutions / Horizon Management). Not
+  investment advice.
+</footer>
+
+<script>
+const DATA = __DASHBOARD_DATA__;
+
+const SCEN_COLOR = {"Base Case":"#2a9d8f","Adverse Scenario":"#e76f51","Optimistic Scenario":"#e9c46a"};
+
+// ---- stat strip ----
+const scores = DATA.scores["Base Case"];
+const topPick = Object.entries(scores).sort((a,b)=>b[1].composite_score-a[1].composite_score)[0];
+const stats = [
+  ["37","OECD Countries Modeled"],
+  ["2010\u201323","Training Window"],
+  ["\u00b123.8%","Holdout MAPE"],
+  ["0.86","Holdout Adj. R\u00b2"],
+  [topPick[0],"Top Investment Pick"],
+];
+document.getElementById("statStrip").innerHTML = stats.map(s=>
+  `<div class="stat"><div class="num">${s[0]}</div><div class="lbl">${s[1]}</div></div>`).join("");
+
+// ---- country explorer ----
+const countrySelect = document.getElementById("countrySelect");
+DATA.countries.forEach(c=>{
+  const opt = document.createElement("option");
+  opt.value=c; opt.textContent=c;
+  if(c===topPick[0]) opt.selected=true;
+  countrySelect.appendChild(opt);
+});
+
+let currentScenario = "Base Case";
+let countryChart;
+
+function buildCountryChart(){
+  const country = countrySelect.value;
+  const hist = DATA.history[country];
+  const fc = DATA.forecasts[currentScenario][country];
+  const allYears = hist.years.concat(fc.years);
+
+  const histSeries = hist.years.map(y=>({x:y,y:hist.debt_to_gdp[hist.years.indexOf(y)]}));
+  const fcSeries = fc.years.map((y,i)=>({x:y,y:fc.predicted[i]}));
+  const ciUpper = fc.years.map((y,i)=>({x:y,y:fc.ci_upper[i]}));
+  const ciLower = fc.years.map((y,i)=>({x:y,y:fc.ci_lower[i]}));
+
+  const datasets = [
+    {label:"Historical", data:histSeries, borderColor:"#1f3a5f", backgroundColor:"#1f3a5f",
+     pointRadius:3, tension:.15, borderWidth:2.5},
+    {label:currentScenario+" forecast", data:fcSeries, borderColor:SCEN_COLOR[currentScenario],
+     backgroundColor:SCEN_COLOR[currentScenario], pointRadius:3, borderWidth:2.5, borderDash:[4,2]},
+    {label:"95% CI upper", data:ciUpper, borderColor:"transparent",
+     backgroundColor:SCEN_COLOR[currentScenario]+"22", pointRadius:0, fill:"+1"},
+    {label:"95% CI lower", data:ciLower, borderColor:"transparent",
+     backgroundColor:SCEN_COLOR[currentScenario]+"22", pointRadius:0, fill:false},
+  ];
+
+  if(countryChart) countryChart.destroy();
+  countryChart = new Chart(document.getElementById("countryChart"), {
+    type:"line",
+    data:{datasets},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{mode:"nearest", intersect:false},
+      scales:{
+        x:{type:"linear", ticks:{stepSize:2, precision:0}, grid:{color:"#eef0f3"}},
+        y:{title:{display:true, text:"Debt-to-GDP (%)"}, grid:{color:"#eef0f3"}}
+      },
+      plugins:{
+        legend:{position:"bottom", labels:{filter:(item)=>!item.text.includes("CI"), boxWidth:14, font:{size:11.5}}},
+        tooltip:{callbacks:{label:(ctx)=>`${ctx.dataset.label}: ${ctx.parsed.y.toFixed(1)}%`}}
+      }
+    }
+  });
+
+  const sc = DATA.scores[currentScenario][country];
+  const facts = [
+    ["Composite score", sc ? sc.composite_score.toFixed(3) : "n/a"],
+    ["Avg. predicted debt/GDP, 2024-28", sc ? sc.debt_mean_forecast.toFixed(1)+"%" : "n/a"],
+    ["Trailing 5yr GDP CAGR", sc ? sc.gdp_cagr_pct.toFixed(1)+"%" : "n/a"],
+    ["Avg. FDI / GDP", sc ? sc.avg_fdi_pct_gdp.toFixed(1)+"%" : "n/a"],
+  ];
+  document.getElementById("countryFacts").innerHTML = facts.map(f=>
+    `<div class="fact"><div class="k">${f[0]}</div><div class="v">${f[1]}</div></div>`).join("");
+}
+
+countrySelect.addEventListener("change", buildCountryChart);
+document.querySelectorAll("#scenarioToggle button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#scenarioToggle button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    currentScenario = btn.dataset.scenario;
+    buildCountryChart();
+  });
+});
+
+// ---- leaderboard ----
+let leaderboardChart;
+function buildLeaderboard(scenario){
+  const s = DATA.scores[scenario];
+  const ranked = Object.entries(s).sort((a,b)=>b[1].composite_score-a[1].composite_score).slice(0,10);
+  const labels = ranked.map(r=>r[0]);
+  const values = ranked.map(r=>r[1].composite_score);
+  const colors = labels.map(l=> l===topPick[0] ? "#1f3a5f" : "#2a9d8f");
+
+  if(leaderboardChart) leaderboardChart.destroy();
+  leaderboardChart = new Chart(document.getElementById("leaderboardChart"), {
+    type:"bar",
+    data:{labels, datasets:[{label:"Composite score", data:values, backgroundColor:colors, borderRadius:4}]},
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{ y:{title:{display:true, text:"Composite score"}, grid:{color:"#eef0f3"}},
+               x:{grid:{display:false}} }
+    }
+  });
+}
+buildLeaderboard("Base Case");
+document.querySelectorAll("#scenarioToggle2 button").forEach(btn=>{
+  btn.addEventListener("click", ()=>{
+    document.querySelectorAll("#scenarioToggle2 button").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    buildLeaderboard(btn.dataset.scenario);
+  });
+});
+
+// ---- detail table ----
+const ranked = Object.entries(DATA.scores["Base Case"]).sort((a,b)=>b[1].composite_score-a[1].composite_score).slice(0,8);
+const tbody = document.querySelector("#detailTable tbody");
+tbody.innerHTML = ranked.map(([country,d])=>`
+  <tr class="${country===topPick[0]?'top-pick':''}">
+    <td>${country}</td>
+    <td class="mono">${d.composite_score.toFixed(3)}</td>
+    <td class="mono">${d.debt_mean_forecast.toFixed(1)}%</td>
+    <td class="mono">${d.gdp_cagr_pct.toFixed(1)}%</td>
+    <td class="mono">${d.avg_fdi_pct_gdp.toFixed(1)}%</td>
+  </tr>`).join("");
+
+buildCountryChart();
+</script>
+</body>
+</html>
